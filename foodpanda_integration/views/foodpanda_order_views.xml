@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_foodpanda_order_list" model="ir.ui.view">
+        <field name="name">foodpanda.order.list</field>
+        <field name="model">foodpanda.order</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-info="state == 'new'" decoration-muted="state in ('rejected', 'cancelled', 'expired')"
+                  decoration-danger="needs_attention">
+                <field name="placed_at"/>
+                <field name="code"/>
+                <field name="customer_name"/>
+                <field name="reject_reason" optional="hide"/>
+                <field name="sale_order_id" optional="show"/>
+                <field name="invoice_id" optional="show"/>
+                <field name="payment_id" optional="hide"/>
+                <field name="foodpanda_total" sum="Total"/>
+                <field name="amount_total" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="is_test" optional="hide"/>
+                <field name="needs_attention" column_invisible="1"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'new'"
+                       decoration-warning="state == 'accepted'" decoration-success="state == 'dispatched'"
+                       decoration-danger="state in ('rejected', 'cancelled', 'expired')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_foodpanda_order_form" model="ir.ui.view">
+        <field name="name">foodpanda.order.form</field>
+        <field name="model">foodpanda.order</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_accept" type="object" string="Accept" class="btn-primary"
+                            invisible="state != 'new'"/>
+                    <button name="action_open_reject_wizard" type="object" string="Reject"
+                            invisible="state != 'new'"/>
+                    <button name="action_accept" type="object" string="Accept Again" class="btn-primary"
+                            invisible="state != 'rejected'"
+                            confirm="Ask Foodpanda to take this order back? If Foodpanda has already closed it, nothing changes."/>
+                    <button name="action_dispatch" type="object" string="Dispatch to Rider"
+                            class="btn-primary" invisible="state != 'accepted'"
+                            confirm="Confirm the sale order, validate its delivery and post the invoice?"/>
+                    <button name="action_simulate_cancel" type="object" string="Simulate Foodpanda Cancel"
+                            invisible="not is_test or state not in ('new', 'accepted')"
+                            groups="foodpanda_integration.group_foodpanda_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,accepted,dispatched"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_sale_order" type="object" class="oe_stat_button"
+                                icon="fa-shopping-cart" invisible="not sale_order_id"
+                                string="Sale Order"/>
+                    </div>
+                    <widget name="web_ribbon" title="Test" bg_color="text-bg-warning" invisible="not is_test"/>
+                    <div class="alert alert-warning" role="alert" invisible="not error">
+                        <field name="error"/>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="not needs_attention">
+                        Foodpanda cancelled this order after it was dispatched: <field name="cancel_reason" class="d-inline"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="code"/></h1>
+                    </div>
+                    <group>
+                        <group string="Customer">
+                            <field name="customer_name"/>
+                            <field name="customer_phone" widget="phone"/>
+                            <field name="customer_address"/>
+                            <field name="partner_id"/>
+                            <field name="customer_comment"/>
+                            <field name="expedition_type"/>
+                            <field name="payment_type"/>
+                        </group>
+                        <group string="Order">
+                            <field name="placed_at"/>
+                            <field name="expires_at" invisible="state != 'new'"/>
+                            <field name="accepted_at" invisible="not accepted_at"/>
+                            <field name="prep_minutes" invisible="not accepted_at"/>
+                            <field name="dispatched_at" invisible="not dispatched_at"/>
+                            <field name="reject_reason" invisible="state != 'rejected'"/>
+                            <field name="reject_message" invisible="state != 'rejected'"/>
+                            <field name="cancel_reason" invisible="state != 'cancelled'"/>
+                            <field name="mode"/>
+                            <field name="remote_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Documents">
+                            <field name="sale_order_id"/>
+                            <field name="invoice_id"/>
+                            <field name="payment_id"/>
+                        </group>
+                        <group string="Amounts">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="foodpanda_total"/>
+                            <field name="amount_total"/>
+                            <field name="shop_discount"/>
+                            <field name="platform_discount"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Items" name="items">
+                            <field name="line_ids" readonly="state != 'new'">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="remote_code"/>
+                                    <field name="name"/>
+                                    <field name="product_id" required="1"/>
+                                    <field name="toppings"/>
+                                    <field name="comment" optional="show"/>
+                                    <field name="quantity"/>
+                                    <field name="price_unit"/>
+                                    <field name="price_subtotal" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Foodpanda Activity" name="events">
+                            <field name="event_ids" readonly="1">
+                                <list>
+                                    <field name="create_date"/>
+                                    <field name="direction"/>
+                                    <field name="action"/>
+                                    <field name="simulated"/>
+                                    <field name="ok"/>
+                                    <field name="error"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Raw Order" name="payload" groups="base.group_system">
+                            <field name="payload" widget="ace" options="{'mode': 'js'}"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_foodpanda_order_search" model="ir.ui.view">
+        <field name="name">foodpanda.order.search</field>
+        <field name="model">foodpanda.order</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="customer_name"/>
+                <field name="sale_order_id"/>
+                <filter string="New" name="new" domain="[('state', '=', 'new')]"/>
+                <filter string="Accepted" name="accepted" domain="[('state', '=', 'accepted')]"/>
+                <filter string="Dispatched" name="dispatched" domain="[('state', '=', 'dispatched')]"/>
+                <filter string="Rejected / Cancelled" name="closed"
+                        domain="[('state', 'in', ('rejected', 'cancelled', 'expired'))]"/>
+                <separator/>
+                <filter string="Needs Attention" name="attention" domain="[('needs_attention', '=', True)]"/>
+                <filter string="Test Orders" name="test" domain="[('is_test', '=', True)]"/>
+                <separator/>
+                <filter string="Placed" name="placed_at" date="placed_at"/>
+                <group>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Day" name="group_day" context="{'group_by': 'placed_at:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_foodpanda_orders" model="ir.actions.act_window">
+        <field name="name">Foodpanda Orders</field>
+        <field name="res_model">foodpanda.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Foodpanda orders yet</p>
+            <p>Orders arrive from Foodpanda by themselves. In Sandbox mode, create a test order
+               from Foodpanda &gt; Sandbox &gt; Create Test Order.</p>
+        </field>
+    </record>
+
+    <record id="action_foodpanda_rejected" model="ir.actions.act_window">
+        <field name="name">Rejected Orders</field>
+        <field name="res_model">foodpanda.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'rejected')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No rejected orders</p>
+            <p>Rejected orders are kept here. Open one and use Accept Again if it was rejected by mistake.</p>
+        </field>
+    </record>
+
+    <record id="action_foodpanda_live" model="ir.actions.client">
+        <field name="name">Live Orders</field>
+        <field name="tag">foodpanda_live_orders</field>
+    </record>
+
+    <record id="view_foodpanda_reject_wizard_form" model="ir.ui.view">
+        <field name="name">foodpanda.reject.wizard.form</field>
+        <field name="model">foodpanda.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="order_id" readonly="1"/>
+                    <field name="reason"/>
+                    <field name="message" placeholder="Optional note for Foodpanda"/>
+                </group>
+                <footer>
+                    <button name="action_reject" type="object" string="Reject Order" class="btn-danger"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="partner_foodpanda" model="res.partner">
+        <field name="name">Foodpanda</field>
+        <field name="is_company" eval="True"/>
+        <field name="customer_rank">1</field>
+        <field name="website">https://www.foodpanda.pk</field>
+    </record>
+    <record id="partner_category_foodpanda" model="res.partner.category">
+        <field name="name">Foodpanda</field>
+    </record>
+</odoo>

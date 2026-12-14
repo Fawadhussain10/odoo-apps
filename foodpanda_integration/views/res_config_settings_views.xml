@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_foodpanda" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.foodpanda</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Foodpanda" name="foodpanda_integration"
+                     groups="foodpanda_integration.group_foodpanda_manager">
+                    <block title="Connection" name="foodpanda_connection">
+                        <setting string="Mode" help="Sandbox talks to Foodpanda's staging system (and records calls only, when no sandbox API details are entered). Live talks to the real Foodpanda.">
+                            <field name="foodpanda_mode" widget="radio" options="{'horizontal': true}"/>
+                        </setting>
+                        <setting string="Sandbox API" invisible="foodpanda_mode != 'sandbox'"
+                                 help="Staging API details from Foodpanda. Leave username and password empty to simulate calls.">
+                            <div class="row mt-2">
+                                <label for="foodpanda_sandbox_url" class="col-lg-4 o_light_label"/>
+                                <field name="foodpanda_sandbox_url" class="col-lg-8"/>
+                                <label for="foodpanda_sandbox_username" class="col-lg-4 o_light_label"/>
+                                <field name="foodpanda_sandbox_username" class="col-lg-8"/>
+                                <label for="foodpanda_sandbox_password" class="col-lg-4 o_light_label"/>
+                                <field name="foodpanda_sandbox_password" password="True" class="col-lg-8"/>
+                            </div>
+                        </setting>
+                        <setting string="Live API" invisible="foodpanda_mode != 'live'"
+                                 help="Production API details from Foodpanda.">
+                            <div class="row mt-2">
+                                <label for="foodpanda_live_url" class="col-lg-4 o_light_label"/>
+                                <field name="foodpanda_live_url" class="col-lg-8"
+                                       placeholder="https://integration-middleware.as.restaurant-partners.com" required="foodpanda_mode == 'live'"/>
+                                <label for="foodpanda_live_username" class="col-lg-4 o_light_label"/>
+                                <field name="foodpanda_live_username" class="col-lg-8"
+                                       required="foodpanda_mode == 'live'"/>
+                                <label for="foodpanda_live_password" class="col-lg-4 o_light_label"/>
+                                <field name="foodpanda_live_password" password="True" class="col-lg-8"
+                                       required="foodpanda_mode == 'live'"/>
+                            </div>
+                        </setting>
+                        <setting string="Test Connection" help="Logs in to Foodpanda with the details above (saves settings first).">
+                            <button name="action_foodpanda_test_connection" type="object"
+                                    string="Test Connection" icon="fa-plug" class="btn-link"/>
+                        </setting>
+                        <setting string="Plugin Webhook" help="Give these to Foodpanda as the plugin base URL and its Basic auth login.">
+                            <div class="row mt-2">
+                                <label for="foodpanda_webhook_url" string="Base URL" class="col-lg-4 o_light_label"/>
+                                <field name="foodpanda_webhook_url" widget="CopyClipboardChar" class="col-lg-8"/>
+                                <label for="foodpanda_webhook_username" string="Username" class="col-lg-4 o_light_label"/>
+                                <field name="foodpanda_webhook_username" widget="CopyClipboardChar" class="col-lg-8"/>
+                                <label for="foodpanda_webhook_password" string="Password" class="col-lg-4 o_light_label"/>
+                                <field name="foodpanda_webhook_password" widget="CopyClipboardChar" class="col-lg-8"/>
+                            </div>
+                            <button name="action_foodpanda_rotate_secret" type="object" string="New Password"
+                                    icon="fa-refresh" class="btn-link"
+                                    confirm="Foodpanda must be given the new password, or its orders will be refused. Continue?"/>
+                        </setting>
+                    </block>
+                    <block title="Orders" name="foodpanda_orders">
+                        <setting string="Customer Contacts"
+                                 help="Find each Foodpanda customer by phone number, or create a contact (name, phone, delivery address), and use it on the sale order, invoice and payment.">
+                            <field name="foodpanda_customer_contacts"/>
+                        </setting>
+                        <setting string="Foodpanda Customer" help="Used when contacts are switched off or an order has no customer details.">
+                            <field name="foodpanda_partner_id"/>
+                        </setting>
+                        <setting string="Warehouse" help="Delivers Foodpanda orders. Empty = default warehouse." groups="stock.group_stock_multi_warehouses">
+                            <field name="foodpanda_warehouse_id"/>
+                        </setting>
+                        <setting string="Preparation Time" help="Default minutes until an accepted order is ready (sent to Foodpanda).">
+                            <field name="foodpanda_prep_minutes"/> min
+                        </setting>
+                    </block>
+                    <block title="Invoice &amp; Payment" name="foodpanda_payment">
+                        <setting string="Create Payment on Dispatch"
+                                 help="On dispatch the invoice is always posted. Switch this on to also register its payment in the journal below; it is reconciled with the invoice.">
+                            <field name="foodpanda_create_payment"/>
+                            <div class="mt-2" invisible="not foodpanda_create_payment">
+                                <label for="foodpanda_payment_journal_id" string="Payment Journal" class="o_light_label me-2"/>
+                                <field name="foodpanda_payment_journal_id"
+                                       required="foodpanda_create_payment"
+                                       options="{'no_create': True}"/>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+    <record id="action_foodpanda_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'foodpanda_integration', 'bin_size': False}</field>
+    </record>
+</odoo>

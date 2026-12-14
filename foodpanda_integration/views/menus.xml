@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_foodpanda_root" name="Foodpanda" sequence="25"
+              web_icon="foodpanda_integration,static/description/icon.png"
+              groups="group_foodpanda_user"/>
+    <menuitem id="menu_foodpanda_live" name="Live Orders" parent="menu_foodpanda_root"
+              action="action_foodpanda_live" sequence="1"/>
+    <menuitem id="menu_foodpanda_orders" name="All Orders" parent="menu_foodpanda_root"
+              action="action_foodpanda_orders" sequence="10"/>
+    <menuitem id="menu_foodpanda_rejected" name="Rejected Orders" parent="menu_foodpanda_root"
+              action="action_foodpanda_rejected" sequence="20"/>
+    <menuitem id="menu_foodpanda_config" name="Configuration" parent="menu_foodpanda_root"
+              sequence="90" groups="group_foodpanda_manager"/>
+    <menuitem id="menu_foodpanda_settings" name="Settings" parent="menu_foodpanda_config"
+              action="action_foodpanda_settings" sequence="1"/>
+    <menuitem id="menu_foodpanda_test_order" name="Create Test Order (Sandbox)"
+              parent="menu_foodpanda_config" action="action_foodpanda_test_order" sequence="5"/>
+    <menuitem id="menu_foodpanda_events" name="Foodpanda Activity" parent="menu_foodpanda_config"
+              action="action_foodpanda_events" sequence="10"/>
+</odoo>
