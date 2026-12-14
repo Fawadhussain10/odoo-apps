@@ -1,0 +1,10 @@
+id,name,model_id,group_id/id,operation,domain
+access_foodpanda_order_user,foodpanda.order user,foodpanda.order,group_foodpanda_user,ru,
+access_foodpanda_order_manager,foodpanda.order manager,foodpanda.order,group_foodpanda_manager,rud,
+access_foodpanda_order_line_user,foodpanda.order.line user,foodpanda.order.line,group_foodpanda_user,ru,
+access_foodpanda_event_user,foodpanda.event user,foodpanda.event,group_foodpanda_user,r,
+access_foodpanda_reject_wizard_user,foodpanda.reject.wizard user,foodpanda.reject.wizard,group_foodpanda_user,cru,
+access_foodpanda_test_wizard_manager,foodpanda.test.order.wizard manager,foodpanda.test.order.wizard,group_foodpanda_manager,cru,
+access_foodpanda_test_wizard_line_manager,foodpanda.test.order.wizard.line manager,foodpanda.test.order.wizard.line,group_foodpanda_manager,crud,
+rule_foodpanda_order_company,Foodpanda orders: own companies,foodpanda.order,,crud,"[('company_id', 'in', company_ids)]"
+rule_foodpanda_event_company,Foodpanda activity: own companies,foodpanda.event,,crud,"[('company_id', 'in', company_ids)]"

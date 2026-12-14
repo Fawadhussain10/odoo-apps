@@ -1,0 +1,387 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="foodpanda_integration.LiveOrders">
+    <div class="o_fp_live">
+        <t t-if="!this.state.loaded">
+            <div class="fp-loading"><div class="fp-spinner"/></div>
+        </t>
+        <t t-else="">
+            <t t-set="board" t-value="this.state.board"/>
+            <!-- Header -->
+            <header class="fp-top">
+                <div class="fp-brand">
+                    <div class="fp-logo">
+                        <svg viewBox="0 0 100 100" width="34" height="34" fill="none" aria-hidden="true">
+                            <rect x="14" y="26" width="32" height="27" rx="5" fill="#fff"/>
+                            <path d="M22 34h16" stroke="#e21b70" stroke-width="4" stroke-linecap="round"/>
+                            <path d="M20 62h40l9-20h9" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M69 42l5 20" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+                            <path d="M36 62l-4-9h22" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="28" cy="70" r="9" stroke="#fff" stroke-width="6"/>
+                            <circle cx="76" cy="70" r="9" stroke="#fff" stroke-width="6"/>
+                            <path d="M82 22a14 14 0 0 1 0 18" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1>Live Orders</h1>
+                        <div class="fp-sub">
+                            <span t-out="board.company"/>
+                            <span class="fp-dot-sep">•</span>
+                            <span t-out="this.today"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="fp-top-right">
+                    <span t-attf-class="fp-mode fp-mode-{{board.mode}}">
+                        <span class="fp-pulse"/>
+                        <t t-if="board.mode === 'live'">Live</t>
+                        <t t-else="">Sandbox</t>
+                    </span>
+                    <span class="fp-clock" t-out="this.nowClock"/>
+                    <button class="fp-icon-btn" t-on-click="() => this.toggleSound()"
+                            t-att-title="this.state.sound ? 'Sound on' : 'Sound off'">
+                        <i class="oi" t-att-data-icon="this.state.sound ? 'volume_up' : 'volume_off'"/>
+                    </button>
+                    <button class="fp-icon-btn" title="Refresh" t-on-click="() => this.load()">
+                        <i class="oi" data-icon="refresh"/>
+                    </button>
+                    <button t-if="this.isSandbox and board.is_manager" class="fp-btn fp-btn-ghost"
+                            t-on-click="() => this.testOrder()">
+                        <i class="oi me-1" data-icon="science"/> Test order
+                    </button>
+                </div>
+            </header>
+
+            <!-- Stats -->
+            <section class="fp-stats">
+                <div class="fp-stat fp-stat-new">
+                    <div class="fp-stat-icon"><i class="oi" data-icon="notifications"/></div>
+                    <div><div class="fp-stat-value" t-out="board.stats.new"/><div class="fp-stat-label">Waiting</div></div>
+                </div>
+                <div class="fp-stat fp-stat-prep">
+                    <div class="fp-stat-icon"><i class="oi" data-icon="restaurant"/></div>
+                    <div><div class="fp-stat-value" t-out="board.stats.accepted"/><div class="fp-stat-label">Preparing</div></div>
+                </div>
+                <div class="fp-stat fp-stat-done">
+                    <div class="fp-stat-icon"><i class="oi" data-icon="two_wheeler"/></div>
+                    <div><div class="fp-stat-value" t-out="board.stats.dispatched"/><div class="fp-stat-label">Dispatched · 24h</div></div>
+                </div>
+                <div class="fp-stat fp-stat-rev">
+                    <div class="fp-stat-icon"><i class="oi" data-icon="show_chart"/></div>
+                    <div><div class="fp-stat-value" t-out="this.money(board.stats.revenue)"/><div class="fp-stat-label">Sales · 24h</div></div>
+                </div>
+                <div class="fp-stat fp-stat-lost">
+                    <div class="fp-stat-icon"><i class="oi" data-icon="block"/></div>
+                    <div><div class="fp-stat-value" t-out="board.stats.rejected"/><div class="fp-stat-label">Rejected · cancelled</div></div>
+                </div>
+            </section>
+
+            <!-- Tabs -->
+            <nav class="fp-tabs">
+                <button t-attf-class="fp-tab {{this.state.tab === 'board' ? 'active' : ''}}" t-on-click="() => this.state.tab = 'board'">
+                    <i class="oi me-2" data-icon="grid_view"/>Live board
+                </button>
+                <button t-attf-class="fp-tab {{this.state.tab === 'rejected' ? 'active' : ''}}" t-on-click="() => this.state.tab = 'rejected'">
+                    <i class="oi me-2" data-icon="block"/>Rejected <span class="fp-tab-count" t-out="this.rejectedOrders.length"/>
+                </button>
+            </nav>
+
+            <!-- Rejected -->
+            <section t-if="this.state.tab === 'rejected'" class="fp-rejected">
+                <div class="fp-rejected-info">
+                    <i class="oi me-2" data-icon="info"/>
+                    Rejected in the last 7 days. <b>Accept again</b> asks Foodpanda to take the order back; if Foodpanda has already closed it, nothing changes.
+                </div>
+                <t t-if="!this.rejectedOrders.length">
+                    <div class="fp-empty">
+                        <div class="fp-empty-art"><i class="oi" data-icon="sentiment_satisfied"/></div>
+                        <div class="fp-empty-title">No rejected orders</div>
+                        <div class="fp-empty-text">Orders you reject stay here for 7 days.</div>
+                    </div>
+                </t>
+                <div class="fp-rejected-grid">
+                    <t t-foreach="this.rejectedOrders" t-as="order" t-key="order.id">
+                        <article class="fp-card fp-card-rejected">
+                            <t t-call="foodpanda_integration.LiveCardHead"/>
+                            <div class="fp-reject-box">
+                                <div><b t-out="order.reject_reason"/><span class="fp-muted"> · rejected <t t-out="this.whenDay(order.closed_at)"/></span></div>
+                                <div t-if="order.reject_message" class="fp-muted" t-out="order.reject_message"/>
+                            </div>
+                            <t t-call="foodpanda_integration.LiveCardItems"/>
+                            <div class="fp-prep">
+                                <span class="fp-prep-label">Ready in</span>
+                                <div class="fp-chips">
+                                    <t t-foreach="this.prepChoices" t-as="m" t-key="m">
+                                        <button t-attf-class="fp-chip {{this.prepFor(order) === m ? 'active' : ''}}"
+                                                t-on-click="() => this.state.prep[order.id] = m"><t t-out="m"/>′</button>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="fp-actions">
+                                <button class="fp-btn fp-btn-primary fp-btn-block" t-att-disabled="this.state.busy[order.id]"
+                                        t-on-click="() => this.accept(order)">
+                                    <i t-attf-class="oi {{this.state.busy[order.id] ? 'oi-spin' : ''}} me-2" t-att-data-icon="this.state.busy[order.id] ? 'progress_activity' : 'undo'"/>
+                                    Accept again
+                                </button>
+                            </div>
+                        </article>
+                    </t>
+                </div>
+            </section>
+
+            <!-- Board -->
+            <section t-if="this.state.tab === 'board'" class="fp-board">
+                <!-- New -->
+                <div class="fp-col fp-col-new">
+                    <div class="fp-col-head">
+                        <span class="fp-col-title"><span class="fp-col-dot"/>New orders</span>
+                        <span class="fp-count" t-out="this.newOrders.length"/>
+                    </div>
+                    <div class="fp-col-body">
+                        <t t-if="!this.newOrders.length">
+                            <div class="fp-empty">
+                                <div class="fp-empty-art"><i class="oi" data-icon="inbox"/></div>
+                                <div class="fp-empty-title">All caught up</div>
+                                <div class="fp-empty-text">New Foodpanda orders appear here instantly, with a chime.</div>
+                            </div>
+                        </t>
+                        <t t-foreach="this.newOrders" t-as="order" t-key="order.id">
+                            <t t-set="cd" t-value="this.countdown(order)"/>
+                            <article t-attf-class="fp-card fp-card-new {{this.state.fresh[order.id] ? 'fp-fresh' : ''}} {{cd and cd.urgent ? 'fp-urgent' : ''}}">
+                                <t t-call="foodpanda_integration.LiveCardHead"/>
+                                <div t-if="cd" class="fp-timer">
+                                    <div class="fp-timer-bar"><div class="fp-timer-fill" t-attf-style="width: {{cd.pct}}%"/></div>
+                                    <span class="fp-timer-label"><i class="oi me-1" data-icon="schedule"/>Accept within <b t-out="cd.label"/></span>
+                                </div>
+                                <t t-call="foodpanda_integration.LiveCardItems"/>
+                                <div class="fp-prep">
+                                    <span class="fp-prep-label">Ready in</span>
+                                    <div class="fp-chips">
+                                        <t t-foreach="this.prepChoices" t-as="m" t-key="m">
+                                            <button t-attf-class="fp-chip {{this.prepFor(order) === m ? 'active' : ''}}"
+                                                    t-on-click="() => this.state.prep[order.id] = m">
+                                                <t t-out="m"/>′
+                                            </button>
+                                        </t>
+                                    </div>
+                                </div>
+                                <div class="fp-actions">
+                                    <button class="fp-btn fp-btn-soft-danger" t-att-disabled="this.state.busy[order.id]"
+                                            t-on-click="() => this.openReject(order)">
+                                        <i class="oi me-1" data-icon="close"/> Reject
+                                    </button>
+                                    <button class="fp-btn fp-btn-primary" t-att-disabled="this.state.busy[order.id]"
+                                            t-on-click="() => this.accept(order)">
+                                        <i t-attf-class="oi {{this.state.busy[order.id] ? 'oi-spin' : ''}} me-1" t-att-data-icon="this.state.busy[order.id] ? 'progress_activity' : 'check'"/>
+                                        Accept
+                                    </button>
+                                </div>
+                                <button t-if="order.is_test and this.isSandbox and board.is_manager" class="fp-link"
+                                        t-on-click="() => this.simulateCancel(order)">Simulate Foodpanda cancel</button>
+                            </article>
+                        </t>
+                    </div>
+                </div>
+
+                <!-- Preparing -->
+                <div class="fp-col fp-col-prep">
+                    <div class="fp-col-head">
+                        <span class="fp-col-title"><span class="fp-col-dot"/>Preparing</span>
+                        <span class="fp-count" t-out="this.preparing.length"/>
+                    </div>
+                    <div class="fp-col-body">
+                        <t t-if="!this.preparing.length">
+                            <div class="fp-empty">
+                                <div class="fp-empty-art"><i class="oi" data-icon="restaurant"/></div>
+                                <div class="fp-empty-title">Kitchen is clear</div>
+                                <div class="fp-empty-text">Accepted orders wait here until the rider picks them up.</div>
+                            </div>
+                        </t>
+                        <t t-foreach="this.preparing" t-as="order" t-key="order.id">
+                            <t t-set="pg" t-value="this.progress(order)"/>
+                            <article t-attf-class="fp-card fp-card-prep {{pg and pg.late ? 'fp-ready' : ''}}">
+                                <t t-call="foodpanda_integration.LiveCardHead"/>
+                                <div t-if="pg" class="fp-progress">
+                                    <div class="fp-progress-top">
+                                        <span><i class="oi me-1" data-icon="whatshot"/><t t-out="pg.label"/></span>
+                                        <span class="fp-muted">Ready at <t t-out="pg.readyAt"/></span>
+                                    </div>
+                                    <div class="fp-progress-bar"><div class="fp-progress-fill" t-attf-style="width: {{pg.pct}}%"/></div>
+                                </div>
+                                <t t-call="foodpanda_integration.LiveCardItems"/>
+                                <div class="fp-docs" t-if="order.sale_order">
+                                    <button class="fp-doc" t-on-click="() => this.openRecord('sale.order', order.sale_order.id)">
+                                        <i class="oi" data-icon="description"/> <t t-out="order.sale_order.name"/> <span class="fp-doc-tag">Draft</span>
+                                    </button>
+                                </div>
+                                <div class="fp-actions">
+                                    <button class="fp-btn fp-btn-dark fp-btn-block" t-att-disabled="this.state.busy[order.id]"
+                                            t-on-click="() => this.openDispatch(order)">
+                                        <i t-attf-class="oi {{this.state.busy[order.id] ? 'oi-spin' : ''}} me-2" t-att-data-icon="this.state.busy[order.id] ? 'progress_activity' : 'two_wheeler'"/>
+                                        Dispatch to rider
+                                    </button>
+                                </div>
+                                <button t-if="order.is_test and this.isSandbox and board.is_manager" class="fp-link"
+                                        t-on-click="() => this.simulateCancel(order)">Simulate Foodpanda cancel</button>
+                            </article>
+                        </t>
+                    </div>
+                </div>
+
+                <!-- Dispatched -->
+                <div class="fp-col fp-col-done">
+                    <div class="fp-col-head">
+                        <span class="fp-col-title"><span class="fp-col-dot"/>On the way</span>
+                        <span class="fp-count" t-out="this.dispatched.length"/>
+                    </div>
+                    <div class="fp-col-body">
+                        <t t-if="!this.dispatched.length">
+                            <div class="fp-empty">
+                                <div class="fp-empty-art"><i class="oi" data-icon="two_wheeler"/></div>
+                                <div class="fp-empty-title">No rides yet</div>
+                                <div class="fp-empty-text">Dispatched orders of the last 24 hours, with their invoice and payment.</div>
+                            </div>
+                        </t>
+                        <t t-foreach="this.dispatched" t-as="order" t-key="order.id">
+                            <article t-attf-class="fp-card fp-card-done {{order.needs_attention ? 'fp-attention' : ''}}">
+                                <t t-call="foodpanda_integration.LiveCardHead"/>
+                                <div t-if="order.needs_attention" class="fp-alert">
+                                    <i class="oi me-1" data-icon="warning"/>
+                                    Cancelled by Foodpanda after dispatch: <t t-out="order.cancel_reason"/>
+                                </div>
+                                <div class="fp-done-line">
+                                    <span><i class="oi me-1" data-icon="check_circle"/>Dispatched <t t-out="this.clock(order.dispatched_at)"/></span>
+                                    <b t-out="this.money(order.amount_total)"/>
+                                </div>
+                                <div class="fp-docs">
+                                    <button t-if="order.sale_order" class="fp-doc" t-on-click="() => this.openRecord('sale.order', order.sale_order.id)">
+                                        <i class="oi" data-icon="description"/> <t t-out="order.sale_order.name"/>
+                                    </button>
+                                    <button t-if="order.invoice" class="fp-doc" t-on-click="() => this.openRecord('account.move', order.invoice.id)">
+                                        <i class="oi" data-icon="receipt_long"/> <t t-out="order.invoice.name"/>
+                                    </button>
+                                    <button t-if="order.payment" class="fp-doc fp-doc-paid" t-on-click="() => this.openRecord('account.payment', order.payment.id)">
+                                        <i class="oi" data-icon="payments"/> <t t-out="order.payment.name"/> <span class="fp-doc-tag">Paid</span>
+                                    </button>
+                                </div>
+                            </article>
+                        </t>
+                        <t t-if="this.closed.length">
+                            <button class="fp-closed-toggle" t-on-click="() => this.state.showClosed = !this.state.showClosed">
+                                <i class="oi me-1" t-att-data-icon="this.state.showClosed ? 'expand_less' : 'expand_more'"/>
+                                Rejected / cancelled (<t t-out="this.closed.length"/>)
+                            </button>
+                            <t t-if="this.state.showClosed">
+                                <t t-foreach="this.closed" t-as="order" t-key="order.id">
+                                    <div class="fp-closed" t-on-click="() => this.openOrder(order)">
+                                        <span class="fp-closed-code" t-out="order.code"/>
+                                        <span class="fp-muted" t-out="order.customer_name"/>
+                                        <span t-attf-class="fp-state fp-state-{{order.state}}" t-out="this.stateLabel(order.state)"/>
+                                    </div>
+                                </t>
+                            </t>
+                        </t>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reject dialog -->
+            <div t-if="this.state.rejecting" class="fp-modal-backdrop" t-on-click.self="() => this.state.rejecting = null">
+                <div class="fp-modal">
+                    <div class="fp-modal-head">
+                        <div>
+                            <h3>Reject order <t t-out="this.state.rejecting.code"/></h3>
+                            <p class="fp-muted">Foodpanda will tell the customer. Pick the reason.</p>
+                        </div>
+                        <button class="fp-icon-btn" t-on-click="() => this.state.rejecting = null"><i class="oi" data-icon="close"/></button>
+                    </div>
+                    <div class="fp-reasons">
+                        <t t-foreach="board.reject_reasons" t-as="r" t-key="r.value">
+                            <button t-attf-class="fp-reason {{this.state.rejectReason === r.value ? 'active' : ''}}"
+                                    t-on-click="() => this.state.rejectReason = r.value" t-out="r.label"/>
+                        </t>
+                    </div>
+                    <input class="fp-input" placeholder="Note for Foodpanda (optional)"
+                           t-att-value="this.state.rejectMessage" t-on-input="(ev) => this.state.rejectMessage = ev.target.value" maxlength="300"/>
+                    <div class="fp-modal-foot">
+                        <button class="fp-btn fp-btn-ghost" t-on-click="() => this.state.rejecting = null">Keep order</button>
+                        <button class="fp-btn fp-btn-danger" t-on-click="() => this.confirmReject()"><i class="oi me-1" data-icon="close"/> Reject order</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dispatch dialog -->
+            <div t-if="this.state.dispatching" class="fp-modal-backdrop" t-on-click.self="() => this.state.dispatching = null">
+                <div class="fp-modal">
+                    <div class="fp-modal-head">
+                        <div>
+                            <h3>Hand <t t-out="this.state.dispatching.code"/> to the rider?</h3>
+                            <p class="fp-muted">Odoo will do all of this in one go:</p>
+                        </div>
+                        <button class="fp-icon-btn" t-on-click="() => this.state.dispatching = null"><i class="oi" data-icon="close"/></button>
+                    </div>
+                    <ol class="fp-steps">
+                        <li><span class="fp-step-n">1</span>Confirm sale order <b t-out="this.state.dispatching.sale_order and this.state.dispatching.sale_order.name"/></li>
+                        <li><span class="fp-step-n">2</span>Validate its delivery</li>
+                        <li><span class="fp-step-n">3</span>Create and post the invoice · <b t-out="this.money(this.state.dispatching.amount_total)"/></li>
+                        <li t-if="board.create_payment"><span class="fp-step-n">4</span>Register the payment in <b t-out="board.journal"/> and reconcile it</li>
+                    </ol>
+                    <div class="fp-modal-foot">
+                        <button class="fp-btn fp-btn-ghost" t-on-click="() => this.state.dispatching = null">Not yet</button>
+                        <button class="fp-btn fp-btn-dark" t-on-click="() => this.confirmDispatch()"><i class="oi me-2" data-icon="two_wheeler"/>Dispatch</button>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+<t t-name="foodpanda_integration.LiveCardHead">
+    <div class="fp-card-head">
+        <div class="fp-avatar" t-out="this.initials(order.customer_name)"/>
+        <div class="fp-card-id">
+            <div class="fp-code">
+                <a href="#" t-on-click.prevent="() => this.openOrder(order)" t-out="order.code"/>
+                <span t-if="order.short_code" class="fp-short">#<t t-out="order.short_code"/></span>
+                <span t-if="order.is_test" class="fp-badge-test">TEST</span>
+            </div>
+            <div class="fp-customer">
+                <t t-out="order.customer_name or 'Foodpanda customer'"/>
+                <t t-if="order.customer_phone"><span class="fp-dot-sep">•</span><a t-attf-href="tel:{{order.customer_phone}}" t-out="order.customer_phone"/></t>
+            </div>
+        </div>
+        <div class="fp-time">
+            <div class="fp-time-clock" t-out="this.clock(order.placed_at)"/>
+            <div class="fp-time-ago" t-out="this.ago(order.placed_at)"/>
+        </div>
+    </div>
+</t>
+
+<t t-name="foodpanda_integration.LiveCardItems">
+    <div t-if="order.error" class="fp-alert"><i class="oi me-1" data-icon="error"/><t t-out="order.error"/></div>
+    <ul class="fp-items">
+        <t t-foreach="order.items" t-as="item" t-key="item.id">
+            <li t-attf-class="{{item.missing ? 'fp-missing' : ''}} {{item.is_extra ? 'fp-extra' : ''}}">
+                <span class="fp-qty"><t t-out="this.qty(item.quantity)"/>×</span>
+                <div class="fp-item-main">
+                    <div class="fp-item-name"><t t-out="item.name"/><i t-if="item.missing" class="oi ms-1" data-icon="help" title="No product with this code"/></div>
+                    <div t-if="item.toppings" class="fp-item-sub" t-out="item.toppings"/>
+                    <div t-if="item.comment" class="fp-item-note"><i class="oi me-1" data-icon="chat_bubble"/><t t-out="item.comment"/></div>
+                </div>
+                <span class="fp-item-price" t-out="this.money(item.price)"/>
+            </li>
+        </t>
+    </ul>
+    <div t-if="order.customer_address" class="fp-address"><i class="oi me-1" data-icon="location_on"/><t t-out="order.customer_address"/></div>
+    <div t-if="order.comment" class="fp-note"><i class="oi me-1" data-icon="sticky_note_2"/><t t-out="order.comment"/></div>
+    <div class="fp-total">
+        <span class="fp-tags">
+            <span t-if="order.expedition_type" class="fp-tag"><t t-out="order.expedition_type"/></span>
+            <span t-if="order.payment_type" class="fp-tag"><t t-out="order.payment_type"/></span>
+        </span>
+        <span class="fp-total-amt"><t t-out="this.money(order.foodpanda_total or order.amount_total)"/></span>
+    </div>
+</t>
+
+</templates>
