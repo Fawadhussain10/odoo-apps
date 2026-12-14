@@ -28,8 +28,8 @@ Foodpanda Integration
     'support': 'sales@packbytes.com',
     'license': 'OPL-1',
     'images': ['static/description/banner.png'],
-    'price': 250,
-    'currency': 'EUR',
+    'price': 200,
+    'currency': 'USD',
     'depends': ['sale_management', 'sale_stock', 'account', 'bus'],
     'data': [
         'security/foodpanda_security.xml',

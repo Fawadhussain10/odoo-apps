@@ -543,7 +543,7 @@ class FoodpandaOrder(models.Model):
                 if picking.state in ('confirmed', 'waiting', 'assigned'):
                     picking.action_assign()
                 moves = picking.move_ids.filtered(lambda m: m.state not in ('done', 'cancel'))
-                tracked = moves.filtered(lambda m: m.has_tracking != 'none')
+                tracked = moves.filtered(lambda m: m.has_tracking in ('lot', 'serial'))
                 if tracked:
                     raise UserError(_('%(picking)s has lot/serial tracked products (%(products)s):'
                                       ' validate it by hand first.', picking=picking.name,
