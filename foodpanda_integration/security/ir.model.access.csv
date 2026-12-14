@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_foodpanda_order_user,foodpanda.order user,model_foodpanda_order,group_foodpanda_user,1,1,0,0
+access_foodpanda_order_manager,foodpanda.order manager,model_foodpanda_order,group_foodpanda_manager,1,1,0,1
+access_foodpanda_order_line_user,foodpanda.order.line user,model_foodpanda_order_line,group_foodpanda_user,1,1,0,0
+access_foodpanda_event_user,foodpanda.event user,model_foodpanda_event,group_foodpanda_user,1,0,0,0
+access_foodpanda_reject_wizard_user,foodpanda.reject.wizard user,model_foodpanda_reject_wizard,group_foodpanda_user,1,1,1,0
+access_foodpanda_test_wizard_manager,foodpanda.test.order.wizard manager,model_foodpanda_test_order_wizard,group_foodpanda_manager,1,1,1,0
+access_foodpanda_test_wizard_line_manager,foodpanda.test.order.wizard.line manager,model_foodpanda_test_order_wizard_line,group_foodpanda_manager,1,1,1,1

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_foodpanda_test_order_wizard_form" model="ir.ui.view">
+        <field name="name">foodpanda.test.order.wizard.form</field>
+        <field name="model">foodpanda.test.order.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">Sandbox only: creates an order shaped exactly like one from
+                    Foodpanda. Leave the items empty for a random order. Products are matched by
+                    Internal Reference (the Foodpanda item code).</p>
+                <group>
+                    <field name="customer_name"/>
+                </group>
+                <field name="line_ids">
+                    <list editable="bottom">
+                        <field name="product_id"/>
+                        <field name="quantity"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_create" type="object" string="Create Test Order" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_foodpanda_test_order" model="ir.actions.act_window">
+        <field name="name">Create Test Order</field>
+        <field name="res_model">foodpanda.test.order.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>
