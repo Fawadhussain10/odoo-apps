@@ -542,7 +542,7 @@ class LiMcpEngine(models.AbstractModel):
         for persona, agent, left in self._connection_personas(profile, ctx):
             if ctx['left'] - len(items) <= 0:
                 break
-            queued = Prospect.search_count([('persona_id', '=', persona.id), ('stage', 'in', ('queued', 'screening')),
+            queued = Prospect.search_count([('persona_id', '=', persona.id), ('stage', 'in', persona._waiting_stages()),
                                             ('needs_check', '=', False)])
             if queued >= left:
                 continue  # the queue covers what may still be sent today

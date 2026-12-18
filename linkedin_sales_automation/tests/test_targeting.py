@@ -1,3 +1,4 @@
+import time
 from datetime import timedelta
 
 from odoo import fields
@@ -181,6 +182,38 @@ class TestTargeting(BackgroundCase):
         self.assertFalse(salalah.linkedin_geo_id)
 
     @freeze_time(MONDAY_10_UTC)
+    @freeze_time(MONDAY_10_UTC)
+    def test_fit_check_off_releases_waiting_people_and_search_goes_on(self):
+        """Fit check switched off while people wait in "Fit check": nobody would screen
+        them and they kept the search stopped (no invites for weeks)."""
+        self._start()
+        tag = self._tag('Pakistan')
+        tag.linkedin_geo_id = '101022442'
+        persona = self._persona(job_titles='Founder', location_ids=[(6, 0, tag.ids)], con_daily_limit=2)
+        waiting = [self._prospect(persona, 'wait-%s' % i, 'Wait %s' % i, stage='screening',
+                                  headline='Founder', location='Lahore, Pakistan') for i in range(3)]
+        rejected = self._prospect(persona, 'no-way', 'No Way', stage='screening', headline='Founder',
+                                  location='Lahore, Pakistan')
+        rejected.fit_reason = 'Not a fit (Claude): recruiter'
+        tools = self.env['li.mcp.tools']
+        self.assertEqual(persona._waiting_stages(), ('queued', 'screening'))
+        persona.fit_check = False
+        self.assertEqual(persona._waiting_stages(), ('queued',))
+        self.assertEqual({p.stage for p in waiting}, {'queued'})
+        self.assertEqual(rejected.stage, 'screening')              # Claude said no once: never invited by this
+        # people left in "Fit check" no longer hold the search back
+        for p in waiting:
+            p.stage = 'invited'
+        self._script(search_people_filtered=[people_data(
+            ('new-one', 'New One', 'Founder at Brand', 'Karachi, Pakistan'))])
+        tools._bg_search(self.profile, time.monotonic() + 200)
+        self.assertTrue(self._calls(tool='search_people_filtered'))
+        # the upgrade repair releases people of personas whose fit check was already off
+        late = self._prospect(persona, 'late', 'Late One', stage='screening', headline='Founder',
+                              location='Lahore, Pakistan')
+        self.env['li.persona']._li_release_screening_all()
+        self.assertEqual((late.stage, rejected.stage), ('queued', 'screening'))
+
     def test_search_gap_is_a_setting(self):
         tools = self.env['li.mcp.tools']
         self.assertEqual(tools._search_cooldown(), timedelta(minutes=60))

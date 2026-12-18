@@ -1935,7 +1935,7 @@ class LiBackgroundWork(models.AbstractModel):
         Prospect = self.env['li.prospect']
         ctx = {'reasons': [], 'left': 1, 'sends': {profile.id: 0}}
         for persona, agent, left in self._connection_personas(profile, ctx):
-            waiting = Prospect.search_count([('persona_id', '=', persona.id), ('stage', 'in', ('queued', 'screening')),
+            waiting = Prospect.search_count([('persona_id', '=', persona.id), ('stage', 'in', persona._waiting_stages()),
                                              ('needs_check', '=', False)])
             if waiting >= left:
                 continue

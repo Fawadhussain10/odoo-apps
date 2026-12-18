@@ -241,6 +241,35 @@ class LiPersonaTargeting(models.Model):
     location_summary = fields.Text('Locations understood', compute='_compute_location_summary')
     location_warning = fields.Char(compute='_compute_location_summary')
 
+    def write(self, vals):
+        result = super().write(vals)
+        if 'fit_check' in vals and not vals['fit_check']:
+            self._li_release_screening()
+        return result
+
+    def _waiting_stages(self):
+        """Stages of people still to be invited: "Fit check" only counts while Claude screens."""
+        self.ensure_one()
+        return ('queued', 'screening') if self.fit_check else ('queued',)
+
+    @api.model
+    def _li_release_screening_all(self):
+        """On every upgrade: personas whose fit check is already off."""
+        return self.sudo().with_context(active_test=False).search([])._li_release_screening()
+
+    def _li_release_screening(self):
+        """Fit check is off: nobody screens the people still waiting in "Fit check",
+        so they would wait forever (and keep the search stopped). Those Odoo already
+        checked go to the invite queue; anyone Claude once rejected stays where it is."""
+        personas = self.filtered(lambda p: not p.fit_check)
+        if not personas:
+            return 0
+        waiting = self.env['li.prospect'].sudo().search([('persona_id', 'in', personas.ids),
+                                                          ('stage', '=', 'screening')])
+        released = waiting.filtered(lambda p: not (p.fit_reason or '').startswith('Not a fit'))
+        released.write({'stage': 'queued'})
+        return len(released)
+
     @api.depends('location_ids.geo_summary', 'location_ids.linkedin_geo_id', 'search_url')
     def _compute_location_summary(self):
         for persona in self:
